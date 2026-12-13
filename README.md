@@ -38,6 +38,6 @@ When nothing comes up for a single episode (common for older shows), the season 
 
 ## TorBox
 
-If TorBox is set up in Seanime's Debrid settings, results TorBox already has get `[TorBox cached]` at the end of the name and are listed first.
+If TorBox is set up in Seanime's Debrid settings, results TorBox already has get a ⚡ in front of the release group (the box on the left) and `[TorBox cached]` at the end of the name, and are listed first.
 
 Your API key is **not** stored in this extension or its settings. At search time the extension asks your own Seanime (on your computer) for the TorBox setup, keeps the key in memory only, and sends it only to TorBox (`api.torbox.app`) in a request header, so it never appears in addresses or Seanime's logs. If Seanime has a server password set, this lookup is refused and the TorBox marks are simply skipped.

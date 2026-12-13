@@ -349,7 +349,13 @@ async function qolFinish(torrents: AnimeTorrent[], want: RFWant): Promise<AnimeT
         if (noCached && isCached) continue
         // seeders -1 means unknown (not scraped), keep those
         if (!showDead && !isCached && t.seeders >= 0 && t.seeders < minSeeders) continue
-        if (isCached && !/\[TorBox cached\]/.test(t.name)) t.name += " [TorBox cached]"
+        if (isCached) {
+            if (!/\[TorBox cached\]/.test(t.name)) t.name += " [TorBox cached]"
+            // The name is cut off in Seanime's list, so also mark the group box on the left, which is always visible
+            let group = t.releaseGroup || ""
+            if (!group) { try { group = $habari.parse(t.name).release_group || "" } catch (e) { } }
+            if (!group.startsWith("⚡")) t.releaseGroup = "⚡ " + (group || "TorBox")
+        }
         out.push(t)
     }
     // Cached first, then the rest in the site's order
