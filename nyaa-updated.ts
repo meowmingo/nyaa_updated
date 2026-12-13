@@ -333,7 +333,7 @@ async function qolTorBoxCached(hashes: string[]): Promise<Set<string> | null> {
     return new Set(wanted.filter(h => QOL_CACHE.hashes[h] && QOL_CACHE.hashes[h].cached))
 }
 
-// Marks TorBox-cached results, applies "cached"/"-cached", and hides dead torrents
+// Applies "cached"/"-cached", and hides dead torrents
 // (fewer seeders than the setting), unless TorBox has them cached or "dead" was typed.
 async function qolFinish(torrents: AnimeTorrent[], want: RFWant): Promise<AnimeTorrent[]> {
     const cached = await qolTorBoxCached(torrents.map(t => t.infoHash || ""))
@@ -343,23 +343,18 @@ async function qolFinish(torrents: AnimeTorrent[], want: RFWant): Promise<AnimeT
     const minSeeders = parseInt(qolPref("minSeeders", "1")) || 0
 
     const out: AnimeTorrent[] = []
+    const cachedOut: AnimeTorrent[] = []
     for (const t of torrents) {
         const isCached = !!cached && !!t.infoHash && cached.has(t.infoHash.toLowerCase())
         if (cached && onlyCached && !isCached) continue
         if (noCached && isCached) continue
         // seeders -1 means unknown (not scraped), keep those
         if (!showDead && !isCached && t.seeders >= 0 && t.seeders < minSeeders) continue
-        if (isCached) {
-            if (!/\[TorBox cached\]/.test(t.name)) t.name += " [TorBox cached]"
-            // The name is cut off in Seanime's list, so also mark the group box on the left, which is always visible
-            let group = t.releaseGroup || ""
-            if (!group) { try { group = $habari.parse(t.name).release_group || "" } catch (e) { } }
-            if (!group.startsWith("⚡")) t.releaseGroup = "⚡ " + (group || "TorBox")
-        }
-        out.push(t)
+        // Seanime marks cached results itself (and the Cached Badge plugin makes that a green badge)
+        ;(isCached ? cachedOut : out).push(t)
     }
     // Cached first, then the rest in the site's order
-    return out.filter(t => /\[TorBox cached\]$/.test(t.name)).concat(out.filter(t => !/\[TorBox cached\]$/.test(t.name)))
+    return cachedOut.concat(out)
 }
 // ---------------------------------------------------------------------------------------------
 
