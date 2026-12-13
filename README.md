@@ -41,3 +41,11 @@ When nothing comes up for a single episode (common for older shows), the season 
 If TorBox is set up in Seanime's Debrid settings, results TorBox already has get a ⚡ in front of the release group (the box on the left) and `[TorBox cached]` at the end of the name, and are listed first.
 
 Your API key is **not** stored in this extension or its settings. At search time the extension asks your own Seanime (on your computer) for the TorBox setup, keeps the key in memory only, and sends it only to TorBox (`api.torbox.app`) in a request header, so it never appears in addresses or Seanime's logs. If Seanime has a server password set, this lookup is refused and the TorBox marks are simply skipped.
+
+## Cached Badge plugin (optional)
+
+A small Seanime plugin in `cached-badge/` that puts a green **Cached** badge (next to the pink "Highest quality" one) on every torrent result your debrid service already has. It works with every torrent provider, reads nothing from your account and sends nothing anywhere; it only changes how the result list looks. Install it like an extension with:
+
+```
+https://raw.githubusercontent.com/meowmingo/nyaa_updated/main/cached-badge/cached-badge.json
+```

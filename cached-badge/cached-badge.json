@@ -1,0 +1,16 @@
+{
+    "id": "cached-badge",
+    "name": "Cached Badge",
+    "version": "1.0.0",
+    "type": "plugin",
+    "language": "javascript",
+    "lang": "multi",
+    "author": "Meo",
+    "description": "Adds a green \"Cached\" badge to torrent results your debrid service (e.g. TorBox) already has, like the pink \"Highest quality\" badge. Works with every torrent provider.",
+    "plugin": {
+        "version": "1",
+        "permissions": {}
+    },
+    "payloadURI": "https://raw.githubusercontent.com/meowmingo/nyaa_updated/main/cached-badge/cached-badge.js",
+    "manifestURI": "https://raw.githubusercontent.com/meowmingo/nyaa_updated/main/cached-badge/cached-badge.json"
+}
