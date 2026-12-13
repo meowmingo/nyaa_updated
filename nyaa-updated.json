@@ -1,7 +1,7 @@
 {
     "id": "nyaa-updated",
     "name": "Nyaa (Updated)",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "language": "typescript",
     "type": "anime-torrent-provider",
     "lang": "multi",

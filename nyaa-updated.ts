@@ -550,6 +550,15 @@ class Provider {
         const latin = (t: string) => /[a-z]/i.test(t) ? 0 : 1
         const sorted = [...titles].sort((a, b) => latin(a) - latin(b) || a.length - b.length)
 
+        // Very short titles ("X", "K", "Ib") match almost anything on Nyaa; add the year
+        // ("X 1996") as the main search, and keep the bare title as the alternative
+        const year = media.startDate && media.startDate.year ? media.startDate.year : 0
+        const mainShort = [media.romajiTitle || "", media.englishTitle || ""].filter(Boolean)
+            .every(t => t.replace(/[^a-z0-9]/gi, "").length <= 3)
+        if (year && mainShort && sorted.length && sorted[0].length <= 3) {
+            sorted.unshift(`${sorted[0]} ${year}`)
+        }
+
         const isMovie = media.format === "MOVIE" && (media.episodeCount || 0) === 1
         const canBatch = media.status === "FINISHED" && (media.episodeCount || 0) > 0
 
@@ -927,6 +936,16 @@ class Provider {
             media.englishTitle || "",
             ...(media.synonyms || []),
         ].filter(Boolean)
+
+        // Very short titles ("X", "K"): the release name has to start with one of the anime's
+        // titles, or "Hunter x Hunter" would count as "X"
+        // (only when the main titles themselves are that short, not an abbreviation among the synonyms)
+        const mainTitles = [media.romajiTitle || "", media.englishTitle || ""].filter(Boolean)
+        if (mainTitles.length && mainTitles.every(t => t.replace(/[^a-z0-9]/gi, "").length <= 3)) {
+            const simple = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()
+            const name = simple(torrentName.replace(/^\s*(?:\[[^\]]*\]\s*)+/, ""))
+            if (!mediaTitles.some(t => { const st = simple(t); return st && (name === st || name.startsWith(st + " ")) })) return false
+        }
 
         for (const mediaTitle of mediaTitles) {
             const ratio = $scannerUtils.compareTitles(parsedTitle, mediaTitle)
