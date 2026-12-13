@@ -263,6 +263,57 @@ function sdMagnet(infoHash: string, name: string): string {
 }
 // ---------------------------------------------------------------------------------------------
 
+// Builds a result for a SeaDex release, reading the name, seeders and size from its Nyaa page.
+async function sdBuildTorrent(r: SDRelease, fallbackTitle: string): Promise<AnimeTorrent> {
+    let date = ""
+    try {
+        const d = new Date(r.created.replace(" ", "T"))
+        if (!isNaN(d.getTime())) date = d.toISOString()
+    } catch (e) { }
+    const t: AnimeTorrent = {
+        name: `[${r.releaseGroup}] ${fallbackTitle}`,
+        date: date,
+        size: r.size,
+        formattedSize: "",
+        seeders: -1,
+        leechers: 0,
+        downloadCount: 0,
+        link: r.url,
+        downloadUrl: r.url.replace("/view/", "/download/") + ".torrent",
+        infoHash: r.infoHash,
+        magnetLink: "",
+        resolution: "",
+        isBatch: true,
+        episodeNumber: -1,
+        releaseGroup: r.releaseGroup,
+        isBestRelease: r.isBest,
+        confirmed: true,
+    }
+    try {
+        const res = await fetch(r.url, { timeout: 10 })
+        if (res.ok) {
+            const $ = LoadDoc(res.text())
+            const pageTitle = $("h3.panel-title").first().text().trim()
+            if (pageTitle) t.name = pageTitle
+            $(".panel-body .row div.col-md-1").each((i, el) => {
+                const label = el.text().trim()
+                const value = el.next().text().trim()
+                if (label === "Seeders:") t.seeders = parseInt(value) || 0
+                else if (label === "Leechers:") t.leechers = parseInt(value) || 0
+                else if (label === "Completed:" || label === "Downloads:") t.downloadCount = parseInt(value) || 0
+                else if (label === "File size:") t.formattedSize = value
+            })
+        }
+    } catch (e) {
+        console.warn("SeaDex: Could not load " + r.url + ": " + (e as Error).message)
+    }
+    try {
+        const metadata = $habari.parse(t.name)
+        t.resolution = metadata.video_resolution || ""
+    } catch (e) { }
+    return t
+}
+
 // ---------------------------------------------------------------------------------------------
 // Settings-based extras: default filter words, hiding dead torrents, TorBox cached marks.
 //
@@ -336,27 +387,68 @@ async function qolTorBoxCached(hashes: string[]): Promise<Set<string> | null> {
 // Applies "cached"/"-cached", and hides dead torrents
 // (fewer seeders than the setting), unless TorBox has them cached or "dead" was typed.
 async function qolFinish(torrents: AnimeTorrent[], want: RFWant): Promise<AnimeTorrent[]> {
-    const cached = await qolTorBoxCached(torrents.map(t => t.infoHash || ""))
     const onlyCached = want.include.includes("cached") || qolPref("onlyCached", "false") === "true"
     const noCached = want.exclude.includes("cached")
     const showDead = want.include.includes("dead")
     const minSeeders = parseInt(qolPref("minSeeders", "1")) || 0
+    const isDead = (t: AnimeTorrent) => !showDead && t.seeders >= 0 && t.seeders < minSeeders
+
+    // Ask TorBox as little as possible (Seanime checks the list itself after every search):
+    // everything only for "cached"/"-cached", otherwise just the dead torrents that would be hidden
+    const toCheck = (onlyCached || noCached) ? torrents : torrents.filter(isDead)
+    const cached = toCheck.length ? await qolTorBoxCached(toCheck.map(t => t.infoHash || "")) : new Set<string>()
 
     const out: AnimeTorrent[] = []
-    const cachedOut: AnimeTorrent[] = []
     for (const t of torrents) {
         const isCached = !!cached && !!t.infoHash && cached.has(t.infoHash.toLowerCase())
         if (cached && onlyCached && !isCached) continue
         if (noCached && isCached) continue
-        // seeders -1 means unknown (not scraped), keep those
-        if (!showDead && !isCached && t.seeders >= 0 && t.seeders < minSeeders) continue
-        // Seanime marks cached results itself (and the Cached Badge plugin makes that a green badge)
-        ;(isCached ? cachedOut : out).push(t)
+        // seeders -1 means unknown (not scraped), keep those; cached ones play anyway
+        if (isDead(t) && !isCached) continue
+        out.push(t)
     }
-    // Cached first, then the rest in the site's order
-    return cachedOut.concat(out)
+    return out
 }
-// ---------------------------------------------------------------------------------------------
+
+// Puts SeaDex's best release(s) for this anime at the top of every search ("Highest quality"),
+// even when it's a season pack and batches are off. When TorBox is set up in Seanime, only
+// releases TorBox has cached are added; without TorBox they're added as long as someone seeds them.
+async function qolPinBest(results: AnimeTorrent[], media: AnimeSmartSearchOptions["media"], want: RFWant): Promise<AnimeTorrent[]> {
+    if (!media || !media.id || qolPref("pinBest", "true") !== "true") return results
+    let entry: SDEntry | null = null
+    try {
+        entry = await sdFetchEntry(media.id)
+    } catch (e) {
+        return results
+    }
+    if (!entry) return results
+    // SeaDex's best Nyaa release; when the best one is on a private tracker, its listed alternatives
+    // (the same ones the "Best releases" toggle and the "Highest quality" badge show)
+    const best = entry.releases.filter(r => r.isBest).length ? entry.releases.filter(r => r.isBest) : entry.releases
+    if (!best.length) return results
+
+    const cached = await qolTorBoxCached(best.map(r => r.infoHash))
+    const title = media.romajiTitle || media.englishTitle || ""
+    const pinned: AnimeTorrent[] = []
+    let rest = results
+    for (const r of best) {
+        if (cached && !cached.has(r.infoHash)) continue
+        const already = rest.find(t => (t.infoHash || "").toLowerCase() === r.infoHash)
+        let t: AnimeTorrent
+        if (already) {
+            rest = rest.filter(x => x !== already)
+            t = already
+        } else {
+            t = await sdBuildTorrent(r, title)
+            if (rfActive(want) && !rfMatches(rfInfo(t.name, { dualAudio: r.dualAudio }), want)) continue
+            if (!cached && t.seeders === 0) continue
+            t.name = rfTagName(t.name, rfInfo(t.name, { dualAudio: r.dualAudio }))
+        }
+        t.isBestRelease = true
+        pinned.push(t)
+    }
+    return pinned.concat(rest)
+}
 
 
 interface ProviderConfig {
@@ -454,6 +546,7 @@ class Provider {
             console.log("nyaa: No episode releases, falling back to batches")
             final = await qolFinish(await this.smartSearchFiltered({ ...options, batch: true }, parsed.want), parsed.want)
         }
+        if (!options.bestReleases) final = await qolPinBest(final, options.media, parsed.want)
         return final
     }
 

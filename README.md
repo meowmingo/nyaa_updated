@@ -33,6 +33,7 @@ Releases whose names show dual audio in a non-standard way (`DUAL`, `EN+JA`...) 
 - **Default filter words**: used whenever you don't type any filter word yourself (e.g. `german`, or `dub -web`). Type `all` to skip them once.
 - **Hide torrents with fewer seeders than**: default 1, so torrents nobody is sharing are hidden. TorBox-cached ones always stay, since they play anyway.
 - **Only show TorBox-cached results**: off by default.
+- **Always show SeaDex's best release at the top**: on by default. The release SeaDex lists for the anime ("Highest quality") is put first in every search, even when it's a season pack and batches are off. When TorBox is set up, only if TorBox has it cached.
 
 When nothing comes up for a single episode (common for older shows), the season packs are shown instead; Seanime plays the right episode out of them.
 

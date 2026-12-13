@@ -1,7 +1,7 @@
 {
     "id": "nyaa-updated",
     "name": "Nyaa (Updated)",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "language": "typescript",
     "type": "anime-torrent-provider",
     "lang": "multi",
@@ -64,6 +64,12 @@
                 "name": "seanimeUrl",
                 "label": "Seanime address (used to read your TorBox setup, only change if you moved Seanime's port)",
                 "default": "http://127.0.0.1:43211"
+            },
+            {
+                "type": "switch",
+                "name": "pinBest",
+                "label": "Always show SeaDex's best release at the top (only if TorBox has it cached, when TorBox is set up)",
+                "default": "true"
             }
         ]
     },
