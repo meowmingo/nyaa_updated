@@ -1,0 +1,48 @@
+{
+    "id": "nyaa-updated",
+    "name": "Nyaa (Updated)",
+    "version": "1.0.0",
+    "language": "typescript",
+    "type": "anime-torrent-provider",
+    "lang": "multi",
+    "author": "Island, Meo",
+    "description": "Nyaa torrent provider with filter words, SeaDex best-release badges and the Best releases toggle. Type filter words in the search box: bd, remux, web, dvd, dub (English audio), german, hevc, av1, 1080, 720... Put - in front to exclude (-web).",
+    "userConfig": {
+        "version": 1,
+        "requiresConfig": false,
+        "fields": [
+            {
+                "type": "text",
+                "name": "apiUrl",
+                "label": "Nyaa address",
+                "default": "nyaa.si"
+            },
+            {
+                "type": "select",
+                "name": "category",
+                "label": "Category",
+                "default": "1_2",
+                "options": [
+                    {
+                        "value": "1_2",
+                        "label": "Anime - English-translated"
+                    },
+                    {
+                        "value": "1_0",
+                        "label": "Anime - All"
+                    },
+                    {
+                        "value": "1_3",
+                        "label": "Anime - Non-English-translated"
+                    },
+                    {
+                        "value": "1_4",
+                        "label": "Anime - Raw"
+                    }
+                ]
+            }
+        ]
+    },
+    "payloadURI": "https://raw.githubusercontent.com/meowmingo/nyaa_updated/main/nyaa-updated.ts",
+    "manifestURI": "https://raw.githubusercontent.com/meowmingo/nyaa_updated/main/nyaa-updated.json"
+}
