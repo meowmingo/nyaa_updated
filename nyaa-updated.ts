@@ -563,7 +563,16 @@ class Provider {
                 return this.finish(await this.bestReleases(options), parsed.want, options.resolution)
             }
 
-            const queries = this.buildSmartSearchQueries(options).map(q => terms ? { ...q, query: q.query + " " + terms } : q)
+            const queries: (SmartQuery & { all?: boolean })[] = this.buildSmartSearchQueries(options).map(q => terms ? { ...q, query: q.query + " " + terms } : q)
+            // German releases are mostly in Nyaa's "Non-English-translated" category, which the normal
+            // search skips. One extra search across all categories brings them in (setting, on by default),
+            // so the German filter chip and badge have something to show.
+            const wantsGerman = want.include.includes("ger")
+            if (!wantsGerman && !want.exclude.includes("ger") && queries.length && qolPref("includeGerman", "true") === "true") {
+                // German release names rarely carry the year, so use a query without the added year
+                const base = queries.find(q => !/\b(?:19|20)\d{2}\b/.test(q.query)) || queries[0]
+                queries.push({ query: base.query + " (German|Deutsch|GerDub|GER)", sortBy: "seeders", all: true })
+            }
             if (!queries || queries.length === 0) {
                 console.warn("nyaa: Smart search: no queries generated")
                 return []
@@ -574,7 +583,7 @@ class Provider {
             // execute all queries in parallel
             const fetchPromises = queries.map(async (q) => {
                 try {
-                    const url = this.buildURL(q.query, q.sortBy, want.include.includes("ger"))
+                    const url = this.buildURL(q.query, q.sortBy, wantsGerman || !!q.all)
                     console.log("nyaa: [" + q.sortBy + "] " + q.query)
                     const res = await fetch(url)
                     const rssText = res.text()
@@ -1152,7 +1161,7 @@ class Provider {
         if (mainTitles.length && mainTitles.every(t => t.replace(/[^a-z0-9]/gi, "").length <= 3)) {
             const simple = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()
             const name = simple(torrentName.replace(/^\s*(?:\[[^\]]*\]\s*)+/, ""))
-            if (!mediaTitles.some(t => { const st = simple(t); return st && (name === st || name.startsWith(st + " ")) })) return false
+            return mediaTitles.some(t => { const st = simple(t); return st && (name === st || name.startsWith(st + " ")) })
         }
 
         for (const mediaTitle of mediaTitles) {

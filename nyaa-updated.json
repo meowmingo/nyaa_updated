@@ -1,7 +1,7 @@
 {
     "id": "nyaa-updated",
     "name": "Nyaa (Updated)",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "language": "typescript",
     "type": "anime-torrent-provider",
     "lang": "multi",
@@ -69,6 +69,12 @@
                 "type": "switch",
                 "name": "pinBest",
                 "label": "Always show SeaDex's best release at the top (only if TorBox has it cached, when TorBox is set up)",
+                "default": "true"
+            },
+            {
+                "type": "switch",
+                "name": "includeGerman",
+                "label": "Also look for German releases (one extra search across all categories)",
                 "default": "true"
             }
         ]
